@@ -56,7 +56,7 @@
 2. 在命令行执行：
 
    ```
-   dsh plugin --profile web add file:C:\dsh-plugin-dev
+   dsh plugin --profile desktop add file:C:\dsh-plugin-dev
    ```
 
 3. 首次启动会下载插件依赖；之后启动方式不变：
