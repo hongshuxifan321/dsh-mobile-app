@@ -1,13 +1,13 @@
 # dsh-plugin-mobile-remote
 
-> **本项目已冻结，不再维护。** 它针对 `dsh web` 开发；官方随后推出 desktop，并表示将提供官方远程控制。2026-10-21 之后不再修 bug、不加功能、不适配新版本 DSH，仅作存档。
+> **本项目已冻结，不再维护。** 它是给 `dsh web` 加「手机远程访问」的插件；官方 `dsh web` 现已内置「远程连接」（设置 → 远程连接），本项目因此停止维护。2026-10-21 之后不再修 bug、不加功能、不适配新版本 DSH，仅作存档。
 
 让手机（安卓 / 苹果 / 鸿蒙）随时随地安全地指挥电脑上的 DeepSeek Harness（DSH）。一条命令安装，扫码即用。
 
 ## 快速开始
 
 ```bash
-# 1. 安装插件（本项目针对 dsh web：dsh web 等同于 --profile web；desktop 档案未适配）
+# 1. 安装插件（本项目针对 dsh web，即 --profile web；桌面应用的 desktop 档案未适配）
 dsh plugin --profile web add file:<插件目录>
 
 # 2. 启动 DSH（默认端口 3080 = 插件 upstreamPort）
