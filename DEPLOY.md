@@ -1,5 +1,9 @@
 # 部署你自己的 DSH 手机端（服务端指南）
 
+> [!IMPORTANT]
+> **本项目已冻结，不再维护。** 它针对 `dsh web` 开发；官方随后推出 desktop，并表示将提供官方远程控制。
+> 现有脚本与文档保持可用，但不再修 bug、不适配新版本 DSH。如何停止与卸载见[第九节](#九停止与卸载)。
+
 本指南面向**想要拥有自己的 DSH 手机端**的人：照着做，你就能获得
 「手机 App → 固定域名 → 你自己的电脑 → DSH」的完整链路。
 费用：0 元（免费域名 + 免费隧道）。预计耗时：30~60 分钟。
@@ -21,8 +25,8 @@
 本仓库根目录
 ├── app/                    # 手机 App 源码
 ├── server/
-│   ├── plugin/             # DSH 插件：认证代理 + /mobile 手机界面
-│   └── tools/              # 启动脚本 + 配置模板
+│   ├── plugin/             # DSH 插件：认证代理 + 移动端适配
+│   └── tools/              # 运行 / 停止 / 自启 / 守护脚本 + 配置模板
 └── DEPLOY.md               # 本指南
 ```
 
@@ -56,8 +60,11 @@
 2. 在命令行执行：
 
    ```
-   dsh plugin --profile desktop add file:C:\dsh-plugin-dev
+   dsh plugin --profile web add file:C:\dsh-plugin-dev
    ```
+
+   本项目针对 `dsh web`，而 `dsh web` 等同于 `--profile web`，所以插件要装进 `web` 档案。
+   desktop 档案未适配、未测试。
 
 3. 首次启动会下载插件依赖；之后启动方式不变：
 
@@ -79,12 +86,12 @@
   导致 `invalid type`——勿改回 curl 方式）。
 
 > 首次运行时，脚本需要一点时间等隧道就绪；看到
-> `PHONE URL: https://your-domain.de5.net/mobile` 即成功。
-> **（可选）开机自启 + 守护**：
+> `PHONE URL: https://xxxx.trycloudflare.com (fixed domain https://your-domain.de5.net when DNSHE is healthy)`
+> 即成功。
+> **（可选）开机自启 + 守护**（两条都做 = 进程被外部杀掉也会自动复活）：
 > - 运行一次 `server/tools/install-autostart.ps1`——下次登录自动启动（隐藏窗口）；
-> - 注册计划任务 `DSH-Remote-Watchdog`（每 5 分钟跑 `server/tools/dsh-remote-watchdog.ps1`，
->   start-dsh.ps1 不在则拉起；全杀进程实测 60s 内自动恢复全链路）。
->   两条都做 = 进程被外部杀掉也会自动复活。
+> - 运行一次 `server/tools/install-watchdog.ps1`——注册计划任务 `DSH-Remote-Watchdog`，
+>   每 5 分钟检查一次，`start-dsh.ps1` 不在运行就拉起。
 
 ## 七、PWA 通用客户端（iPhone / 鸿蒙 / 其他平台）
 
@@ -101,13 +108,45 @@
 2. 手机安装 APK；
 3. 打开 App，设置里填：
    - 服务器地址：`your-domain.de5.net`（自动发现模式）或完整地址 `https://xxx.trycloudflare.com/mobile`
-   - 用户名 / 密码：你在 `cordis.patch.yml` 里设置的凭证
+   - 用户名 / 密码：`~/.dsh/mobile-remote.auth` 里的凭证（见第四节）
 4. 保存即连。此后打开 App 直接进入 DSH，审批弹窗、模型选择、深色模式全可用。
+
+## 九、停止与卸载
+
+### 临时停止（保留 dsh web）
+
+```
+powershell -ExecutionPolicy Bypass -File server/tools/stop-dsh.ps1
+```
+
+可以重复执行，每一步都允许对象本来就不存在。它会：
+
+1. 删除计划任务 `DSH-Remote-Watchdog`；
+2. 删除开机自启的 `dsh-remote-autostart.vbs`；
+3. 结束 `start-dsh.ps1`；
+4. 结束指向 8082 的 cloudflared。
+
+它**不会**关闭 `dsh web`，电脑上的 DSH 照常可用。
+
+### 彻底停用（连 8082 认证代理一起关掉）
+
+停止脚本执行后，认证代理仍随 `dsh web` 运行在 `0.0.0.0:8082`（需要密码；没有隧道时只有同一
+局域网能访问）。要把它也关掉：
+
+```
+dsh plugin --profile web remove dsh-plugin-mobile-remote
+```
+
+然后重启 `dsh web`。
+
+### 再次启用
+
+插件还在：直接双击 `server/tools/start-dsh.ps1`。插件已卸载：先按第五节装回。
 
 ## 安全须知
 
-- **密码即边界**：插件认证代理是唯一认证（默认凭证见 `~/.dsh/mobile-remote.auth`，
-  或 `cordis.patch.yml` 自定义 `user/password`），请设强密码，**不要**提交到公开仓库；
+- **密码即边界**：插件认证代理是唯一认证。凭证只存在 `~/.dsh/mobile-remote.auth`（默认自动生成，
+  自定义也写在这个文件里，见第四节），请设强密码，**不要**提交到公开仓库；
 - **`server/tools/dsh-config.txt`** 含 DNSHE API 密钥，已在 `.gitignore` 中排除，勿提交；
 - DSH 预览版的远程限制：远程浏览器（隧道域名）下「插件配置卡片」「打开配置文件」按钮
   默认不渲染（官方把远程 settings 降级为进程内模式）。运行一次
@@ -124,3 +163,5 @@
 | 域名打不开 | 等 1~2 分钟 DNS 生效；或重启 `start-dsh.ps1` 强制同步 |
 | App 自动发现失败 | 检查 `dsh-config.txt` 的 `DOMAIN` 是否正确；改填完整地址临时使用 |
 | 发送消息无响应 | 隧道断开，重启 `start-dsh.ps1`（会自动重连） |
+| 手机提示"连接失败"，且 `start-dsh.ps1` 反复打印 `proxy(8082:False)` | 插件没装进 `web` 档案，按第五节执行 `dsh plugin --profile web add ...` 后重启 `dsh web` |
+| 想彻底关闭 8082 端口 | 按第九节卸载插件 |

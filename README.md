@@ -1,10 +1,16 @@
 # DSH Remote —— Android 手机端壳应用
 
-DeepSeek Harness 的手机客户端：全屏 WebView 加载你自己电脑上 DSH 的 `/mobile` 界面。
+> [!IMPORTANT]
+> **本项目已冻结，不再维护。**
+> 2026-10-21 之后不再修 bug、不加功能、不适配新版本 DSH（2026-12-26 仅做过一次归档整理）。
+> **原因**：本项目是针对 `dsh web` 开发的手机远程控制方案。官方随后推出了 desktop，并表示将提供官方远程控制，本项目没有继续维护的必要。
+> 仓库保留为存档：现有功能可用，部署、运行、停止的脚本与文档齐全。
+
+DeepSeek Harness 的手机客户端：全屏 WebView 加载你自己电脑上的 DSH 界面（经认证代理）。
 **通用客户端**：任何人下载后，填自己的服务器地址和账号密码即可连接自己的 DSH，
 不经过浏览器、不输入域名、密码自动携带。
 
-> 服务器端需要部署 [dsh-plugin-mobile-remote](https://github.com/hongshuxifan321/dsh-mobile-app)（含 `/mobile` 界面 + 认证代理 + 隧道脚本），见 [DEPLOY.md](./DEPLOY.md)。
+> 服务器端需要部署 [dsh-plugin-mobile-remote](https://github.com/hongshuxifan321/dsh-mobile-app)（含认证代理 + 移动端适配 + 隧道脚本），见 [DEPLOY.md](./DEPLOY.md)。
 
 ## PWA 通用客户端（iPhone / 鸿蒙 / 其他平台）
 
@@ -49,12 +55,12 @@ https://<你的固定域名>/mobile   ← 你电脑上的 mobile-remote 认证�
 1. 手机上打开 App → 首次启动自动弹出设置；
 2. **服务器地址**填你自己的固定域名（如 `your-domain.de5.net`，自动发现模式），或完整地址
    `https://xxx.trycloudflare.com/mobile`（**仅支持 https**，明文 http 会泄露密码）；
-   **用户名 / 密码**：你部署 mobile-remote 插件时配置的凭证——默认用户名为 `dsh`，
-   密码在服务器上 `~/.dsh/mobile-remote.auth`（自动生成）；也可在 `cordis.patch.yml`
-   的 `web-runtime` config 下显式配置 `user` / `password` 自定义（见 DEPLOY.md）；
+   **用户名 / 密码**：服务器上 `~/.dsh/mobile-remote.auth` 里的凭证。不配置时插件自动生成（用户名 `dsh`），
+   自定义方法见 [DEPLOY.md](./DEPLOY.md) 第四节；
 3. 保存即连接，之后打开 App 直接进入 DSH 聊天界面。
 4. 服务器未启动时 App 会显示"连接失败"——先在服务器电脑上运行
    `server/tools/start-dsh.ps1`。
+5. **停止**：在服务器上运行 `server/tools/stop-dsh.ps1`。彻底卸载见 [DEPLOY.md](./DEPLOY.md) 第九节。
 
 ## 注意
 

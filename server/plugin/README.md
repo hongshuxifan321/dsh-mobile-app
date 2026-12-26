@@ -1,26 +1,37 @@
 # dsh-plugin-mobile-remote
 
+> **本项目已冻结，不再维护。** 它针对 `dsh web` 开发；官方随后推出 desktop，并表示将提供官方远程控制。2026-10-21 之后不再修 bug、不加功能、不适配新版本 DSH，仅作存档。
+
 让手机（安卓 / 苹果 / 鸿蒙）随时随地安全地指挥电脑上的 DeepSeek Harness（DSH）。一条命令安装，扫码即用。
 
 ## 快速开始
 
 ```bash
-# 1. 安装插件
-npx @deepseek-ai/dsh plugin --profile web add <包名>
+# 1. 安装插件（本项目针对 dsh web：dsh web 等同于 --profile web；desktop 档案未适配）
+dsh plugin --profile web add file:<插件目录>
 
-# 2. 启动 DSH（DSH 默认端口 3080 = 插件 upstreamPort；trusted-host 用固定内部域名 dsh.remote）
-npx @deepseek-ai/dsh web --trusted-host dsh.remote
+# 2. 启动 DSH（默认端口 3080 = 插件 upstreamPort）
+dsh web
 ```
 
-启动后插件自动完成三件事（日志可见）：
+启动后插件自动完成下面这些事（日志可见）。随附的 `cordis.patch.yml` 已把 `tunnelEnabled` 设为 `false`，隧道交给 `start-dsh.ps1` 负责，所以平时只会看到第一行；改成 `true` 则插件自己起隧道：
 
 ```
-[mobile-remote] 认证代理已启动：0.0.0.0:8082 → 127.0.0.1:3080（密码：xxxxx）
-[mobile-remote] 隧道已就绪：https://xxxx.trycloudflare.com（手机浏览器打开，输密码 xxxxx）
-[mobile-remote] 手机扫码直达：[二维码]
+[mobile-remote] 认证代理已启动：0.0.0.0:8082 → 127.0.0.1:3080（用户：dsh，密码见配置，勿外泄）
+[mobile-remote] 隧道已就绪（手机端）：https://xxxx.trycloudflare.com/mobile
+[mobile-remote] 登录用户：dsh（密码在插件配置中，勿外泄）
+[mobile-remote] 手机扫码直达：
+[二维码]
 ```
 
 手机浏览器打开隧道 URL → 输密码 → 完整操作 DSH（工作区、会话、文件浏览全可用）。
+
+完整的运行与停止步骤（固定域名、开机自启、守护、停止、卸载）见仓库的 `DEPLOY.md`。
+
+## 停止与卸载
+
+- 停止隧道、守护、开机自启（保留 `dsh web`）：运行 `stop-dsh.ps1`
+- 彻底停用，连 8082 认证代理一起关掉：`dsh plugin --profile web remove dsh-plugin-mobile-remote`，然后重启 `dsh web`
 
 ## 移动端访问方式
 
@@ -31,7 +42,7 @@ npx @deepseek-ai/dsh web --trusted-host dsh.remote
 - 另有 **PWA 通用客户端**（GitHub Pages 托管），适用于 iPhone / 鸿蒙等平台：
   - 地址：<https://hongshuxifan321.github.io/dsh-mobile-app/pwa/>
   - 用户填写自己的服务器地址 / 用户名 / 密码即可连接
-- Android 另有原生 WebView APK，见仓库 `public/`
+- Android 另有原生 WebView APK，源码在公开仓库 `dsh-mobile-app` 的 `app/`
 
 ## 原理
 
@@ -46,13 +57,13 @@ npx @deepseek-ai/dsh web --trusted-host dsh.remote
 | DSH 禁止绑定 0.0.0.0（官方安全设计，防止 RCE 暴露到网络） | 认证代理监听对外端口，DSH 保持 127.0.0.1 |
 | `trustedHosts` 明确**不是认证层**——任何拿到 URL 的人都能执行 shell | 认证代理是唯一认证边界：Basic Auth 密码校验（`timingSafeEqual` 防时序攻击） |
 | 原生目录选择器（`pickDirectory`）锁 loopback，远程一律 403 | 插件自动注入 **browse** 目录选择器（`listDirectory` API，远程可用）——无需手动改配置 |
-| 浏览器信任围栏校验 Host/Origin 一致性 | 认证代理统一改写 Host/Origin 为固定内部域名 `dsh.remote`，DSH 端 `--trusted-host dsh.remote` 一次配置，隧道域名怎么变都不受影响 |
+| 浏览器信任围栏校验 Host/Origin 一致性；settings/credentials 等特权方法只对 loopback 开放 | 认证代理把 Host/Origin 成对改写为 `127.0.0.1:<upstreamPort>`（loopback 伪装），DSH 端无需跟随隧道域名。⚠️不要改回 `dsh.remote` 方案（设置保存 403、内测声明弹窗关不掉，已两次踩坑） |
 
 ## 安全说明（重要）
 
 - **密码即边界**：认证代理是唯一入口，未认证一律 401。密码自动生成，存于 `~/.dsh/mobile-remote.auth`（0600 权限），可自行修改
-- **隧道是临时域名**：trycloudflare 临时隧道每次重启变化。正式使用建议配置固定域名隧道（Cloudflare named tunnel + 自有域名）或 Tailscale
-- **DSH 的 16 个特权方法远程仍不可用**（settings/credentials/pickDirectory 等官方锁死，属预期）
+- **隧道是临时域名**：trycloudflare 临时隧道每次重启变化。本项目的做法是 `start-dsh.ps1`：隧道域名一变，就通过 DNSHE API 把固定域名 CNAME 指过去。也可以改用 Cloudflare named tunnel + 自有域名，或 Tailscale
+- **原生目录选择器（`pickDirectory`）远程仍 403**（官方锁 loopback），插件已自动换成 browse 选择器；settings/credentials 等经 loopback 改写后远程可用
 - **明文 HTTP 不可行**：官方 UI 依赖 Web Crypto API（secure context），必须 HTTPS——这正是隧道的作用
 
 ## 配置项
